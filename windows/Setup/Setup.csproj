@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>FastASS-Setup</AssemblyName>
+    <RootNamespace>FastASS.Setup</RootNamespace>
+    <Version>0.1.0</Version>
+    <ApplicationManifest>..\FastASS\app.manifest</ApplicationManifest>
+    <DebugType>none</DebugType>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
+    <EmbeddedResource Include="..\FastASS\bin\Release\net48\FastASS.exe" LogicalName="FastASS.exe" />
+  </ItemGroup>
+</Project>
