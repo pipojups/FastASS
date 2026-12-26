@@ -41,10 +41,13 @@ namespace FastASS
 
         public int Port { get; private set; }
 
+        public readonly string Home;
+
         public Node(string dir, int udpPort = DefaultUdp)
         {
             this.dir = dir;
             this.udpPort = udpPort;
+            Home = dir;
             Config = Config.Load(dir);
             Inbox = new Inbox(Path.Combine(dir, "inbox"));
         }
@@ -195,7 +198,7 @@ namespace FastASS
                 pairCode = null;
             }
             var name = f.Get("name").Trim();
-            if (name.Length == 0) name = "Телефон";
+            if (name.Length == 0) name = L.T("Телефон", "Phone");
             if (name.Length > 40) name = name.Substring(0, 40);
             var peer = new Peer { Id = id, Name = name, Fingerprint = fp, Token = Crypto.RandomHex(32), Host = host, Port = port };
             Config.PutPeer(peer);
@@ -211,7 +214,7 @@ namespace FastASS
         public void SendText(Peer peer, string text)
         {
             var bytes = Encoding.UTF8.GetBytes(text);
-            if (bytes.Length > MaxText) throw new SendException("Текст больше 1 МБ, отправь его файлом");
+            if (bytes.Length > MaxText) throw new SendException(L.T("Текст больше 1 МБ, отправь его файлом", "The text is over 1 MB, send it as a file"));
             using (var ms = new MemoryStream(bytes)) Send(peer, "text", "text", ms, bytes.Length, null, Preview(text));
         }
 
@@ -224,7 +227,7 @@ namespace FastASS
             }
             catch (Exception e) when (e is UnauthorizedAccessException || e is FileNotFoundException || e is DirectoryNotFoundException)
             {
-                throw new SendException("Не удалось открыть файл");
+                throw new SendException(L.T("Не удалось открыть файл", "Couldn't open the file"));
             }
         }
 
@@ -241,7 +244,7 @@ namespace FastASS
                     Auth(peer).Concat(new[] { "X-Kind", kind, "X-Name", Uri.EscapeDataString(name) }).ToArray(),
                     body, length, 3000, sent => progress?.Invoke(length == 0 ? 1 : (double)sent / length));
             }
-            catch (Exception e) when (IsNetwork(e)) { throw new SendException("Связь оборвалась, файл не дошёл"); }
+            catch (Exception e) when (IsNetwork(e)) { throw new SendException(L.T("Связь оборвалась, файл не дошёл", "Connection lost, the file didn't arrive")); }
             Check(r, peer);
             Config.LastPeer = peer.Id;
             AddHistory(true, kind, label, peer.Name);
@@ -254,9 +257,9 @@ namespace FastASS
         static void Check(HttpResult r, Peer p)
         {
             if (r.Status == 200) return;
-            if (r.Status == 401) throw new SendException(p.Name + ": устройство отвязано, свяжи его заново");
-            if (r.Status == 507) throw new SendException(p.Name + ": не хватает места");
-            throw new SendException(p.Name + ": ошибка " + r.Status);
+            if (r.Status == 401) throw new SendException(p.Name + L.T(": устройство отвязано, свяжи его заново", ": unlinked, link it again"));
+            if (r.Status == 507) throw new SendException(p.Name + L.T(": не хватает места", ": not enough space"));
+            throw new SendException(p.Name + L.T(": ошибка ", ": error ") + r.Status);
         }
 
         /// <summary>Проверяет связь по известному адресу, при неудаче ищет устройство в сети.</summary>
@@ -267,7 +270,7 @@ namespace FastASS
             {
                 // Перебираем ответы: ответить может и чужой, и недоступный адрес.
                 Discover(peer.Id, 3000, ep => (r = Hello(peer, ep.Address.ToString(), ep.Port, 1000)) != null);
-                if (r == null) throw new SendException(peer.Name + " не в сети");
+                if (r == null) throw new SendException(peer.Name + L.T(" не в сети", " is offline"));
             }
             Check(r, peer);
         }

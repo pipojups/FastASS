@@ -71,7 +71,7 @@ class Inbox(private val root: File) {
 
     /** Фото идут в Pictures/FastASS, остальное в Download/FastASS. Возвращает папку. */
     fun save(ctx: Context, it: Item): String {
-        val name = if (it.kind == "text") "Текст " + SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.ROOT).format(Date(it.time)) + ".txt" else it.name
+        val name = if (it.kind == "text") ctx.getString(R.string.text_file, SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.ROOT).format(Date(it.time))) else it.name
         val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
         val photo = it.kind == "photo" && mime.startsWith("image/")
         val folder = if (photo) "Pictures/FastASS" else "Download/FastASS"
@@ -83,9 +83,9 @@ class Inbox(private val root: File) {
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val cr = ctx.contentResolver
-        val uri = cr.insert(table, values) ?: throw IOException("хранилище недоступно")
+        val uri = cr.insert(table, values) ?: throw IOException(ctx.getString(R.string.no_storage))
         try {
-            (cr.openOutputStream(uri) ?: throw IOException("хранилище недоступно")).use { out -> it.data.inputStream().use { i -> i.copyTo(out) } }
+            (cr.openOutputStream(uri) ?: throw IOException(ctx.getString(R.string.no_storage))).use { out -> it.data.inputStream().use { i -> i.copyTo(out) } }
             cr.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
         } catch (e: IOException) {
             cr.delete(uri, null, null)

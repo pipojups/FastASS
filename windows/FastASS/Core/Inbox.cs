@@ -94,7 +94,7 @@ namespace FastASS
         public string Save(Item it, string folder)
         {
             Directory.CreateDirectory(folder);
-            var name = it.Kind == "text" ? "Текст " + it.Time.ToString("yyyy-MM-dd HH-mm-ss") + ".txt" : it.Name;
+            var name = it.Kind == "text" ? L.T("Текст ", "Text ") + it.Time.ToString("yyyy-MM-dd HH-mm-ss") + ".txt" : it.Name;
             var stem = Path.GetFileNameWithoutExtension(name);
             var ext = Path.GetExtension(name);
             var target = Path.Combine(folder, name);

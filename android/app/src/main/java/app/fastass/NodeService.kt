@@ -54,9 +54,7 @@ class NodeService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel("node", "Приём", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) }
-        )
+        channel(this)
         startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         app.node.onReceived = {
             app.main.post {
@@ -80,7 +78,7 @@ class NodeService : Service() {
                 try {
                     if (text != null) app.node.sendText(peer, text)
                     uris.forEach { app.node.sendUri(peer, it) }
-                    app.toast("Отправлено на ${peer.name}")
+                    app.toast(getString(R.string.sent_to, peer.name))
                 } catch (e: SendException) { app.toast(e.message!!) }
                 app.main.post { app.screen?.refresh() }
             }
@@ -100,16 +98,24 @@ class NodeService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        /** Повторный вызов только обновляет название: оно меняется вместе с языком. */
+        private fun channel(ctx: Context) = ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel("node", ctx.getString(R.string.channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) }
+        )
+
         private fun notification(ctx: Context): Notification = Notification.Builder(ctx, "node")
             .setSmallIcon(R.drawable.ic_bolt)
-            .setContentTitle(if (ctx.app.unread > 0) "Есть новое: ${ctx.app.unread}" else "Готов к приёму")
+            .setContentTitle(if (ctx.app.unread > 0) ctx.getString(R.string.new_items, ctx.app.unread) else ctx.getString(R.string.ready))
             .setContentIntent(PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             .setOngoing(true)
             .setShowWhen(false)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
 
-        fun notify(ctx: Context) = ctx.getSystemService(NotificationManager::class.java).notify(1, notification(ctx))
+        fun notify(ctx: Context) {
+            channel(ctx)
+            ctx.getSystemService(NotificationManager::class.java).notify(1, notification(ctx))
+        }
 
         /** Отправка через службу: она живёт дольше экрана, который её начал, и доступ к файлам переходит к ней. */
         fun send(ctx: Context, peer: Peer, text: String?, uris: List<Uri>) {

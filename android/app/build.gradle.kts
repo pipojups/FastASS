@@ -45,6 +45,7 @@ android {
             buildConfigField("boolean", "QR_EXTRA", "true")
         }
     }
+    androidResources { localeFilters += listOf("en", "ru") } // лишние переводы библиотек не нужны
     buildFeatures { buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -188,10 +188,10 @@ class Node(private val ctx: Context) {
     // ---------- сопряжение ----------
 
     fun pair(qr: String): Peer {
-        if (!qr.startsWith("fastass:1?")) throw SendException("Это не QR-код FastASS")
+        if (!qr.startsWith("fastass:1?")) throw SendException(ctx.getString(R.string.not_our_qr))
         val q = formDecode(qr.substringAfter('?'))
         val fp = q["f"] ?: ""
-        val p = q["p"]?.toIntOrNull() ?: throw SendException("QR-код повреждён")
+        val p = q["p"]?.toIntOrNull() ?: throw SendException(ctx.getString(R.string.bad_qr))
         start() // порт должен быть известен до сопряжения
         val name = Settings.Global.getString(ctx.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
         val body = formEncode("code" to (q["c"] ?: ""), "id" to id, "name" to name, "port" to port.toString(), "fp" to fingerprint).toByteArray()
@@ -199,26 +199,26 @@ class Node(private val ctx: Context) {
             val r = try {
                 httpsPost(host, p, fp, "/v1/pair", emptyList(), body.inputStream(), body.size.toLong(), 2500, ::bindLan)
             } catch (_: IOException) { continue }
-            if (r.status != 200) throw SendException("Код устарел, открой на ПК новый")
-            val peer = Peer(r.fields["id"] ?: "", r.fields["name"] ?: "ПК", fp, r.fields["token"] ?: "", host, p)
+            if (r.status != 200) throw SendException(ctx.getString(R.string.old_code))
+            val peer = Peer(r.fields["id"] ?: "", r.fields["name"] ?: ctx.getString(R.string.pc), fp, r.fields["token"] ?: "", host, p)
             synchronized(peers) { peers.removeAll { it.id == peer.id }; peers.add(peer) }
             savePeers()
             lastPeer = peer.id
             return peer
         }
-        throw SendException("ПК не отвечает. Проверь, что вы в одной сети и брандмауэр Windows разрешил FastASS")
+        throw SendException(ctx.getString(R.string.pc_silent))
     }
 
     // ---------- отправка ----------
 
     fun sendText(peer: Peer, text: String) {
         val b = text.toByteArray()
-        if (b.size > MAX_TEXT) throw SendException("Текст больше 1 МБ, отправь его файлом")
+        if (b.size > MAX_TEXT) throw SendException(ctx.getString(R.string.too_big_text))
         send(peer, "text", "text", b.inputStream(), b.size.toLong(), preview(text)) {}
     }
 
     fun sendUri(peer: Peer, uri: Uri, progress: (Int) -> Unit = {}) {
-        if (uri.scheme != "content") throw SendException("Не удалось открыть файл")
+        if (uri.scheme != "content") throw SendException(ctx.getString(R.string.cant_open))
         val cr = ctx.contentResolver
         var tmp: File? = null
         try {
@@ -226,7 +226,7 @@ class Node(private val ctx: Context) {
             cr.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) name = it.getString(0) }
             val label = name ?: uri.lastPathSegment ?: "file"
             val kind = if (cr.getType(uri)?.startsWith("image/") == true) "photo" else "file"
-            val fd = cr.openAssetFileDescriptor(uri, "r") ?: throw SendException("Не удалось открыть файл")
+            val fd = cr.openAssetFileDescriptor(uri, "r") ?: throw SendException(ctx.getString(R.string.cant_open))
             fd.use {
                 if (it.length >= 0) {
                     it.createInputStream().use { s -> send(peer, kind, label, s, it.length, label, progress) }
@@ -236,8 +236,8 @@ class Node(private val ctx: Context) {
                     t.inputStream().use { s -> send(peer, kind, label, s, t.length(), label, progress) }
                 }
             }
-        } catch (_: SecurityException) { throw SendException("Нет доступа к файлу")
-        } catch (_: IOException) { throw SendException("Не удалось прочитать файл")
+        } catch (_: SecurityException) { throw SendException(ctx.getString(R.string.no_access))
+        } catch (_: IOException) { throw SendException(ctx.getString(R.string.cant_read))
         } finally { tmp?.delete() }
     }
 
@@ -249,7 +249,7 @@ class Node(private val ctx: Context) {
                 val pct = (it * 100 / length).toInt()
                 if (pct != shown) { shown = pct; progress(pct) }
             }
-        } catch (_: IOException) { throw SendException("Связь оборвалась, файл не дошёл") }
+        } catch (_: IOException) { throw SendException(ctx.getString(R.string.lost)) }
         check(r, peer)
         lastPeer = peer.id
         addHistory(true, label)
@@ -259,16 +259,16 @@ class Node(private val ctx: Context) {
 
     private fun check(r: HttpResult, p: Peer) = when (r.status) {
         200 -> Unit
-        401 -> throw SendException("${p.name}: устройство отвязано, свяжи его заново")
-        507 -> throw SendException("${p.name}: не хватает места")
-        else -> throw SendException("${p.name}: ошибка ${r.status}")
+        401 -> throw SendException(ctx.getString(R.string.unlinked, p.name))
+        507 -> throw SendException(ctx.getString(R.string.no_space, p.name))
+        else -> throw SendException(ctx.getString(R.string.error_code, p.name, r.status))
     }
 
     /** Проверяет связь по известному адресу, при неудаче ищет устройство в сети. */
     fun ensureReachable(peer: Peer) {
         val r = hello(peer, peer.host, peer.port)
             ?: discover(peer.id, 3000) { host, port -> hello(peer, host, port, 1000) }
-            ?: throw SendException("${peer.name} не в сети")
+            ?: throw SendException(ctx.getString(R.string.offline, peer.name))
         check(r, peer)
     }
 

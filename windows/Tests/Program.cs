@@ -126,6 +126,9 @@ namespace FastASS.Tests
             pc.Config.RemovePeer(phone.Config.Id);
             Check("отвязанный получает понятную ошибку", (SendError(() => phone.SendText(toPc, "x")) ?? "").Contains("отвязано"));
             pc.Dispose();
+            L.Use("en");
+            Check("ошибка по-английски", (SendError(() => phone.SendText(toPc, "x")) ?? "").EndsWith("is offline"));
+            L.Use("ru");
             Check("выключенный: не в сети", (SendError(() => phone.SendText(toPc, "x")) ?? "").Contains("не в сети"));
             phone.Dispose();
         }

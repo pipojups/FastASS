@@ -1,44 +1,51 @@
-# FastASS
+# FastASS (Fast Air Speed Send)
 
-Быстрая передача текста, фото и файлов между ПК с Windows и телефоном на Android по локальной сети.
-Без облака, аккаунтов и подтверждений: отправил, и оно уже на другом устройстве.
+**English** · [Русский](README.ru.md)
 
-*Send text, photos and files between Windows and Android over your local network. No cloud, no accounts. The interface is in Russian.*
+Send text, photos and files between a Windows PC and an Android phone over your local network.
+No cloud, no accounts, no confirmations: you press Send and it is already on the other device.
 
 <p>
-  <img src="docs/images/windows.png" alt="FastASS на Windows" height="480">
-  <img src="docs/images/android.png" alt="FastASS на Android" height="480">
+  <img src="docs/images/windows-en.png" alt="FastASS on Windows" height="480">
+  <img src="docs/images/android-en.png" alt="FastASS on Android" height="480">
 </p>
 
-- **Windows 10/11.** Значок в скрытых значках, меню по клику или по Ctrl+Alt+F.
-- **Android 13–17.** Приложение, кнопка «Поделиться», пункт в меню выделенного текста и плитка «Буфер на ПК» в шторке.
+- **Windows 10/11.** Lives in the hidden tray icons. Open it with a click or Ctrl+Alt+F.
+- **Android 13–17.** The app itself, the Share menu, the selected-text menu and a “Clipboard to PC” quick settings tile.
+- **English and Russian.** Follows the system language, can be changed in the settings.
 
-## Установка
+## Themes
 
-Скачай файлы со страницы Releases этого репозитория.
+Liquid Glass, Black, White, Transparent or your own photo, with five button colors.
 
-1. На ПК запусти `FastASS-Setup.exe`. Windows спросит разрешение администратора: оно нужно только для правила брандмауэра.
-2. На телефоне установи `FastASS.apk`.
-3. Подключи оба устройства к одной сети. На ПК нажми «Связать телефон», на телефоне «Связать с ПК» и отсканируй код. Это нужно один раз.
+<img src="docs/images/themes.png" alt="Settings and the Black, White and My photo themes">
 
-Windows и Android могут предупредить о неизвестном источнике: приложение не подписано платным сертификатом и распространяется не через магазин.
+## Install
 
-## Как это работает
+Download the files from the [latest release](https://github.com/pipojups/FastASS/releases/latest).
 
-- Пришедшее лежит в кэше: до 5 элементов, шестой вытесняет самый старый. Можно сохранить, скопировать или удалить ведёрком.
-- Сохранённое попадает в `Загрузки/FastASS`, фото на телефоне в `Pictures/FastASS`.
-- История: 10 последних записей, только в памяти.
-- Всё идёт по HTTPS напрямую между устройствами. Сертификаты закрепляются при сопряжении, чужие устройства получают отказ. Подробности: [docs/PROTOCOL.md](docs/PROTOCOL.md).
+1. On the PC run `FastASS-Setup.exe`. Windows asks for administrator permission: it is only needed for the firewall rule.
+2. On the phone install `FastASS.apk`.
+3. Connect both to the same network. On the PC press “Link a phone”, on the phone tap “Link to PC” and scan the code. You do this once.
 
-## Если не работает
+Windows and Android may warn about an unknown source: the app has no paid certificate and is not distributed through a store.
 
-- **ПК или телефон «не в сети».** Проверь, что оба в одном Wi-Fi. Гостевой Wi-Fi часто не даёт устройствам видеть друг друга.
-- **Телефон не видит ПК.** На Android 17 нужно разрешение «Устройства поблизости». На ПК брандмауэр должен разрешать FastASS.
-- **Телефон перестаёт принимать с выключенным экраном.** Разреши FastASS работать в фоне без ограничений батареи.
+## How it works
 
-## Сборка
+- Received items stay in a cache of 5; the sixth pushes out the oldest. Save, copy or delete each one.
+- Saved items go to `Downloads/FastASS` (the folder can be changed on the PC), photos on the phone go to `Pictures/FastASS`.
+- History keeps the last 10 entries, in memory only.
+- Everything goes over HTTPS directly between your devices. Certificates are pinned when you link them, other devices are refused. Details (in Russian): [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
-Нужна Windows. Инструменты скачиваются в папку `.tools` и в систему не ставятся.
+## If something does not work
+
+- **“is offline”.** Check that both are on the same Wi-Fi. Guest networks often hide devices from each other.
+- **The phone cannot see the PC.** Android 17 needs the “Nearby devices” permission. On the PC the firewall must allow FastASS.
+- **The phone stops receiving when the screen is off.** Allow receiving in the background in the FastASS settings.
+
+## Build
+
+You need Windows. The tools are downloaded to `.tools` and are not installed into the system.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\setup-tools.ps1
@@ -46,11 +53,11 @@ powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1
 powershell -ExecutionPolicy Bypass -File scripts\build-android.ps1
 ```
 
-Запуск первого скрипта означает согласие с лицензией Android SDK. С ключом `-Emulators` он скачает и эмуляторы для проверки. Готовые файлы появляются в `dist`.
+Running the first script means you accept the Android SDK license. With `-Emulators` it also downloads test emulators. Results appear in `dist`.
 
-При первой сборке APK в `keys` создаётся ключ подписи. Сохрани его копию и не публикуй: без него нельзя выпустить обновление, которое встанет поверх старой версии.
+The first APK build creates a signing key in `keys`. Back it up and never publish it: without it you cannot release updates that install over the old version.
 
-## Лицензия
+## License
 
-[GPL-3.0](LICENSE) с дополнительным условием об указании автора, см. [NOTICE.md](NOTICE.md).
-Код можно использовать, менять и распространять. Распространяемые изменённые версии должны оставаться с открытым кодом под той же лицензией и указывать автора FastASS.
+[GPL-3.0](LICENSE) with an additional attribution term, see [NOTICE.md](NOTICE.md).
+You may use, change and share the code. Changed versions that you share must stay open source under the same license and credit FastASS by pipojups.

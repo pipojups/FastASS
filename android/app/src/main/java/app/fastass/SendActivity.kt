@@ -40,11 +40,11 @@ class SendActivity : Activity() {
         val peers = app.node.peers()
         when {
             peers.isEmpty() -> { startActivity(Intent(this, MainActivity::class.java)); finish() }
-            text.isNullOrBlank() && uris.isEmpty() -> { app.toast("Нечего отправлять"); finish() }
+            text.isNullOrBlank() && uris.isEmpty() -> { app.toast(getString(R.string.nothing)); finish() }
             peers.size == 1 -> send(peers[0], text, uris)
             else -> {
                 val sorted = peers.sortedByDescending { it.id == app.node.lastPeer }
-                AlertDialog.Builder(this).setTitle("Куда отправить?")
+                AlertDialog.Builder(this).setTitle(R.string.send_where)
                     .setItems(sorted.map { it.name }.toTypedArray()) { _, i -> send(sorted[i], text, uris) }
                     .setOnCancelListener { finish() }.show()
             }
@@ -53,9 +53,9 @@ class SendActivity : Activity() {
 
     private fun send(peer: Peer, text: String?, uris: List<Uri>) {
         // Intent ограничен примерно 1 МБ на всё приложение
-        if ((text?.length ?: 0) > 200_000) app.toast("Слишком длинный текст, отправь его из приложения")
+        if ((text?.length ?: 0) > 200_000) app.toast(getString(R.string.too_long_send))
         else try { NodeService.send(this, peer, text, uris) }
-        catch (_: SecurityException) { app.toast("Приложение не дало доступ к файлу") }
+        catch (_: SecurityException) { app.toast(getString(R.string.no_access_app)) }
         finish()
     }
 

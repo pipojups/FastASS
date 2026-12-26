@@ -13,6 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="Microsoft.CSharp" />
+    <Compile Include="..\FastASS\Core\Lang.cs" />
     <EmbeddedResource Include="..\FastASS\bin\Release\net48\FastASS.exe" LogicalName="FastASS.exe" />
   </ItemGroup>
 </Project>

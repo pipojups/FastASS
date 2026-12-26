@@ -28,6 +28,7 @@ namespace FastASS.Setup
         static int Main(string[] args)
         {
             Application.EnableVisualStyles();
+            L.Use(null);
             try
             {
                 switch (args.FirstOrDefault())
@@ -40,15 +41,16 @@ namespace FastASS.Setup
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is Win32Exception)
             {
-                MessageBox.Show("Не получилось: " + e.Message, "FastASS", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(L.T("Не получилось: ", "Something went wrong: ") + e.Message, "FastASS", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
         }
 
         static void Install()
         {
-            if (MessageBox.Show("Установить FastASS?\n\nWindows один раз спросит разрешение администратора: оно нужно, чтобы телефон из твоей сети мог отправлять файлы на этот ПК.",
-                "Установка FastASS", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            if (MessageBox.Show(L.T("Установить FastASS?\n\nWindows один раз спросит разрешение администратора: оно нужно, чтобы телефон из твоей сети мог отправлять файлы на этот ПК.",
+                "Install FastASS?\n\nWindows will ask for administrator permission once, so that a phone on your network can send files to this PC."),
+                L.T("Установка FastASS", "FastASS Setup"), MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
 
             StopApp();
             Directory.CreateDirectory(Dir);
@@ -78,15 +80,18 @@ namespace FastASS.Setup
             var firewall = Elevate("--firewall-add \"" + Exe + "\"");
             Process.Start(new ProcessStartInfo(Exe) { UseShellExecute = false });
             MessageBox.Show(firewall
-                ? "Готово. FastASS живёт в скрытых значках возле часов.\nОткрыть его можно откуда угодно: Ctrl+Alt+F.\n\nНажми «Связать телефон», чтобы подключить телефон."
-                : "FastASS установлен, но без разрешения в брандмауэре телефон может не достучаться до ПК.\nЕсли Windows спросит про доступ к сети, разреши его.",
+                ? L.T("Готово. FastASS живёт в скрытых значках возле часов.\nОткрыть его можно откуда угодно: Ctrl+Alt+F.\n\nНажми «Связать телефон», чтобы подключить телефон.",
+                    "Done. FastASS lives in the hidden icons next to the clock.\nOpen it from anywhere with Ctrl+Alt+F.\n\nPress “Link a phone” to connect your phone.")
+                : L.T("FastASS установлен, но без разрешения в брандмауэре телефон может не достучаться до ПК.\nЕсли Windows спросит про доступ к сети, разреши его.",
+                    "FastASS is installed, but without the firewall permission your phone may not reach this PC.\nIf Windows asks about network access, allow it."),
                 "FastASS", MessageBoxButtons.OK, firewall ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
         }
 
         static void Uninstall()
         {
-            var answer = MessageBox.Show("Удалить FastASS?\n\nДа: удалить и связи с устройствами, и несохранённое.\nНет: удалить только программу.\nСохранённые файлы в «Загрузках» останутся.",
-                "Удаление FastASS", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            var answer = MessageBox.Show(L.T("Удалить FastASS?\n\nДа: удалить и связи с устройствами, и несохранённое.\nНет: удалить только программу.\nСохранённые файлы в «Загрузках» останутся.",
+                "Uninstall FastASS?\n\nYes: also delete linked devices and unsaved items.\nNo: remove only the program.\nFiles saved in Downloads will stay."),
+                L.T("Удаление FastASS", "Uninstall FastASS"), MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (answer == DialogResult.Cancel) return;
             StopApp();
             using (var k = Registry.CurrentUser.CreateSubKey(RunKey)) k.DeleteValue("FastASS", false);
@@ -96,7 +101,7 @@ namespace FastASS.Setup
             var data = Path.Combine(Local, "FastASS");
             if (answer == DialogResult.Yes && Directory.Exists(data)) Directory.Delete(data, true);
             Elevate("--firewall-remove");
-            MessageBox.Show("FastASS удалён.", "FastASS");
+            MessageBox.Show(L.T("FastASS удалён.", "FastASS has been removed."), "FastASS");
             // Сам себя exe удалить не может: это сделает cmd после выхода. rmdir без /s уберёт только пустую папку.
             Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & del \"" + Path.Combine(Dir, "Uninstall.exe") + "\" & rmdir \"" + Dir + "\"")
             { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });

@@ -1,4 +1,4 @@
-# FastASS
+# FastASS (Fast Air Speed Send)
 
 Copyright (C) 2026 pipojups, https://github.com/pipojups/FastASS
 

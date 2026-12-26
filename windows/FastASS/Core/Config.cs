@@ -29,6 +29,11 @@ namespace FastASS
         [DataMember] public string Id;
         [DataMember] public string Name;
         [DataMember] public string LastPeer;
+        [DataMember] public string Lang; // "ru", "en" или null: как в Windows
+        [DataMember] public string Theme; // glass, black, white, clear, photo
+        [DataMember] public int Accent;
+        [DataMember] public bool AutoCopy;
+        [DataMember] public string SaveDir; // null: Загрузки\FastASS
         [DataMember] List<Peer> peers = new List<Peer>();
         [DataMember] byte[] pfx;
 

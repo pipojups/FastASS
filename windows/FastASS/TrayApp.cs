@@ -26,26 +26,16 @@ namespace FastASS
             form = new MainForm(node);
             var _ = form.Handle; // нужен для BeginInvoke до первого показа
 
-            var menu = new ContextMenuStrip();
-            var openItem = new ToolStripMenuItem("Открыть", null, (s, e) => ShowForm());
-            if (form.HotkeyActive) openItem.ShortcutKeyDisplayString = "Ctrl+Alt+F";
-            menu.Items.Add(openItem);
             form.HotkeyPressed += Toggle;
-            menu.Items.Add("Связать телефон", null, (s, e) => { ShowForm(); form.PairDevice(); });
-            var auto = new ToolStripMenuItem("Запускать вместе с Windows");
-            auto.Click += (s, e) => SetAutostart(!Autostart());
-            menu.Items.Add(auto);
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Выход", null, (s, e) => ExitThread());
-            menu.Opening += (s, e) => auto.Checked = Autostart();
-
-            tray = new NotifyIcon { Icon = normal, Text = "FastASS", ContextMenuStrip = menu, Visible = true };
+            form.Restyled += BuildMenu;
+            tray = new NotifyIcon { Icon = normal, Text = "FastASS", ContextMenuStrip = Ui.Menu(), Visible = true };
+            BuildMenu();
             tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Toggle(); };
 
             node.Received += item => form.BeginInvoke((Action)(() =>
             {
-                form.RefreshLists();
-                if (!form.Visible) { tray.Icon = unread; tray.Text = "FastASS: есть новое"; }
+                form.OnReceived(item);
+                if (!form.Visible) { tray.Icon = unread; tray.Text = L.T("FastASS: есть новое", "FastASS: new items"); }
             }));
             node.Paired += p => form.BeginInvoke((Action)(() => form.OnPaired(p)));
             wait = ThreadPool.RegisterWaitForSingleObject(show, (s, t) => form.BeginInvoke((Action)ShowForm), null, -1, false);
@@ -54,6 +44,19 @@ namespace FastASS
             NetworkChange.NetworkAddressChanged += OnNetwork;
             netTimer.Start();
             if (open) ShowForm();
+        }
+
+        void BuildMenu()
+        {
+            var menu = Ui.Menu();
+            var open = new ToolStripMenuItem(L.T("Открыть", "Open"), null, (s, e) => ShowForm());
+            if (form.HotkeyActive) open.ShortcutKeyDisplayString = "Ctrl+Alt+F";
+            menu.Items.Add(open);
+            menu.Items.Add(L.T("Связать телефон", "Link a phone"), null, (s, e) => { ShowForm(); form.PairDevice(); });
+            menu.Items.Add(L.T("Настройки", "Settings"), null, (s, e) => { ShowForm(); form.OpenSettings(); });
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(L.T("Выход", "Exit"), null, (s, e) => ExitThread());
+            tray.ContextMenuStrip = menu;
         }
 
         void OnNetwork(object s, EventArgs e)
@@ -73,12 +76,12 @@ namespace FastASS
             form.ShowNearTray();
         }
 
-        static bool Autostart()
+        public static bool Autostart()
         {
             using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k?.GetValue("FastASS") != null;
         }
 
-        static void SetAutostart(bool on)
+        public static void SetAutostart(bool on)
         {
             using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
                 if (on) k.SetValue("FastASS", "\"" + Application.ExecutablePath + "\" --tray");
@@ -99,7 +102,7 @@ namespace FastASS
             using (var b = new Bitmap(32, 32))
             {
                 using (var g = Graphics.FromImage(b))
-                using (var bg = new SolidBrush(Ui.Accent))
+                using (var bg = new SolidBrush(Ui.Accents[0]))
                 {
                     g.SmoothingMode = SmoothingMode.AntiAlias;
                     g.FillEllipse(bg, 1, 1, 30, 30);

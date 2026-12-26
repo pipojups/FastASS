@@ -42,6 +42,8 @@ namespace FastASS
         {
             using (var node = new Node(home))
             {
+                L.Use(node.Config.Lang);
+                Ui.Use(node.Config.Theme, node.Config.Accent, MainForm.PhotoPath(node));
                 node.Start(int.TryParse(Environment.GetEnvironmentVariable("FASTASS_PORT"), out var port) ? port : Node.DefaultPort);
                 Application.Run(new TrayApp(node, show, open));
             }
