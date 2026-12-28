@@ -33,7 +33,7 @@ Windows and Android may warn about an unknown source: the app has no paid certif
 ## How it works
 
 - Received items stay in a cache of 5; the sixth pushes out the oldest. Save, copy or delete each one.
-- Saved items go to `Downloads/FastASS` (the folder can be changed on the PC), photos on the phone go to `Pictures/FastASS`.
+- Saved items go to `Downloads/FastASS`. Choose another folder in the settings; the folder button next to the gear opens it.
 - History keeps the last 10 entries, in memory only.
 - Everything goes over HTTPS directly between your devices. Certificates are pinned when you link them, other devices are refused. Details (in Russian): [docs/PROTOCOL.md](docs/PROTOCOL.md).
 

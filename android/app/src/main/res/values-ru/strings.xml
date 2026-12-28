@@ -10,6 +10,12 @@
     <string name="unlink">Отвязать</string>
     <string name="unlink_ask">Отвязать %s?</string>
     <string name="settings">Настройки</string>
+    <string name="save_to">Куда сохранять</string>
+    <string name="change">Изменить…</string>
+    <string name="open_folder">Открыть папку</string>
+    <string name="folder_set">Теперь сохраняю в %s</string>
+    <string name="folder_lost">папка недоступна, выбери другую в настройках</string>
+    <string name="no_files_app">На телефоне нет приложения «Файлы», чтобы показать папку</string>
     <string name="theme">Тема</string>
     <string name="theme_black">Чёрная</string>
     <string name="theme_white">Белая</string>

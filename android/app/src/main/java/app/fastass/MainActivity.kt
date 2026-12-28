@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.LocaleManager
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -22,6 +23,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
 import android.os.PowerManager
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.Settings
 import android.text.TextUtils
@@ -77,6 +79,15 @@ class MainActivity : Activity() {
         setOnClickListener { click() }
     }
 
+    private fun icon(image: Int, name: Int, click: () -> Unit) = ImageButton(this).apply {
+        setImageResource(image)
+        setColorFilter(look.text)
+        background = drop(false)
+        stateListAnimator = null
+        contentDescription = getString(name)
+        setOnClickListener { click() }
+    }
+
     private fun label(text: CharSequence, color: Int = look.text, size: Float = 15f) = TextView(this).apply {
         this.text = text
         setTextColor(color)
@@ -95,17 +106,10 @@ class MainActivity : Activity() {
         super.onCreate(state)
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         device = button("") { chooseDevice() }
-        val gear = ImageButton(this).apply {
-            setImageResource(R.drawable.ic_settings)
-            setColorFilter(look.text)
-            background = drop(false)
-            stateListAnimator = null
-            contentDescription = getString(R.string.settings)
-            setOnClickListener { openSettings() }
-        }
         col.put(LinearLayout(this).apply {
             addView(device, LinearLayout.LayoutParams(0, dp(48), 1f))
-            addView(gear, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(8) })
+            addView(icon(R.drawable.ic_folder, R.string.open_folder) { openFolder() }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(8) })
+            addView(icon(R.drawable.ic_settings, R.string.settings) { openSettings() }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(8) })
         }, 0)
 
         input = EditText(this).apply {
@@ -177,7 +181,14 @@ class MainActivity : Activity() {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(12), dp(24), dp(20)) }
         fun head(id: Int, top: Int = 20) = col.put(label(getString(id), muted, 14f), top)
 
-        head(R.string.theme, 0)
+        head(R.string.save_to, 0)
+        col.put(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(label(SaveFolder.name(context)).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.START }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(button(getString(R.string.change)) { dialog.dismiss(); pickFolder() }, LinearLayout.LayoutParams(WRAP_CONTENT, dp(42)).apply { marginStart = dp(8) })
+        })
+
+        head(R.string.theme)
         val names = listOf("Liquid Glass", getString(R.string.theme_black), getString(R.string.theme_white), getString(R.string.theme_clear), getString(R.string.theme_photo))
         val themes = names.mapIndexed { i, name ->
             val id = Look.THEMES[i]
@@ -228,6 +239,19 @@ class MainActivity : Activity() {
         }))
         col.put(label("FastASS ${BuildConfig.VERSION_NAME}", muted, 13f), 16)
         dialog = dialog().setTitle(R.string.settings).setView(ScrollView(this).apply { addView(col) }).open()
+    }
+
+    // ---------- папка сохранения ----------
+
+    private fun pickFolder() = try {
+        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(DocumentsContract.EXTRA_INITIAL_URI, SaveFolder.document(this)), FOLDER)
+    } catch (_: ActivityNotFoundException) { say(getString(R.string.no_files_app), true) }
+
+    private fun openFolder() {
+        SaveFolder.prepare(this)
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(SaveFolder.document(this), DocumentsContract.Document.MIME_TYPE_DIR))
+        } catch (_: ActivityNotFoundException) { say(getString(R.string.no_files_app), true) }
     }
 
     private fun unpair(p: Peer) {
@@ -329,7 +353,11 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         super.onActivityResult(code, result, data)
-        if (code == PHOTO) {
+        if (code == FOLDER) {
+            val uri = data?.data ?: return
+            try { SaveFolder.choose(this, uri); say(getString(R.string.folder_set, SaveFolder.name(this))) }
+            catch (_: SecurityException) { say(getString(R.string.folder_lost), true) }
+        } else if (code == PHOTO) {
             val uri = data?.data ?: return
             app.work.execute {
                 val ok = try { Look.savePhoto(this, uri); true } catch (_: IOException) { false } catch (_: SecurityException) { false }
@@ -456,6 +484,7 @@ class MainActivity : Activity() {
     companion object {
         private const val PICK = 7
         private const val PHOTO = 8
+        private const val FOLDER = 9
         private var reopen = false
         private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
     }

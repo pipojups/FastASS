@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -17,7 +19,7 @@ namespace FastASS
         readonly Node node;
         readonly TextBox text = new TextBox();
         readonly Label hint = new Label(), files = new Label(), status = new Label();
-        readonly GlassButton device, send, pick, pair, gear;
+        readonly GlassButton device, send, pick, pair, gear, folder;
         readonly Panel pairGap;
         readonly GlassPanel box;
         readonly TableLayoutPanel grid;
@@ -58,11 +60,16 @@ namespace FastASS
             gear.Font = new Font("Segoe MDL2 Assets", 11f);
             gear.Dock = DockStyle.Right;
             gear.Click += (s, e) => OpenSettings();
+            folder = Ui.Button("\uED25", plain: true); // папка, оттуда же
+            folder.Font = gear.Font;
+            folder.Dock = DockStyle.Right;
+            folder.Click += (s, e) => OpenFolder();
             var close = Ui.Button("✕", plain: true);
             close.Dock = DockStyle.Right;
             close.Click += (s, e) => Hide();
             var head = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, S(6)) };
             head.Controls.Add(title);
+            head.Controls.Add(folder);
             head.Controls.Add(gear);
             head.Controls.Add(close);
             grid.Controls.Add(head);
@@ -204,6 +211,7 @@ namespace FastASS
         void ApplyLanguage()
         {
             gear.AccessibleName = L.T("Настройки", "Settings");
+            folder.AccessibleName = L.T("Открыть папку", "Open the folder");
             hint.Text = L.T("Напиши текст, перетащи сюда файл\nили вставь скриншот (Ctrl+V)", "Type a text, drop a file here\nor paste a screenshot (Ctrl+V)");
             pick.Text = L.T("Фото или файл…", "Photo or file…");
             send.Text = L.T("Отправить", "Send");
@@ -224,6 +232,15 @@ namespace FastASS
             int w = ClientSize.Width - Padding.Horizontal - S(10);
             var list = new GlassFlow { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
             settingsList = list;
+
+            var change = Ui.Button(L.T("Изменить…", "Change…"));
+            change.Click += (s, e) =>
+            {
+                using (var d = new FolderBrowserDialog { SelectedPath = SaveFolder(), Description = L.T("Куда сохранять", "Where to save") })
+                    if (d.ShowDialog(this) == DialogResult.OK) { node.Config.SaveDir = d.SelectedPath; node.Config.Save(); }
+                BeginInvoke((Action)OpenSettings);
+            };
+            list.Controls.Add(Setting(L.T("Сохранять в: ", "Save to: ") + new DirectoryInfo(SaveFolder()).Name, w, change));
 
             var names = new[] { "Liquid Glass", L.T("Чёрная", "Black"), L.T("Белая", "White"), L.T("Прозрачная", "Transparent"), L.T("Своё фото…", "My photo…") };
             list.Controls.Add(Choice(L.T("Тема", "Theme"), w, names.Select((name, i) =>
@@ -264,15 +281,6 @@ namespace FastASS
             copy.AccessibleName = L.T("Копировать пришедший текст", "Copy received text");
             copy.Click += (s, e) => { node.Config.AutoCopy = !node.Config.AutoCopy; node.Config.Save(); BeginInvoke((Action)OpenSettings); };
             list.Controls.Add(Setting(L.T("Копировать пришедший текст", "Copy received text"), w, copy));
-
-            var folder = Ui.Button(L.T("Изменить…", "Change…"));
-            folder.Click += (s, e) =>
-            {
-                using (var d = new FolderBrowserDialog { SelectedPath = SaveFolder(), Description = L.T("Куда сохранять", "Where to save") })
-                    if (d.ShowDialog(this) == DialogResult.OK) { node.Config.SaveDir = d.SelectedPath; node.Config.Save(); }
-                BeginInvoke((Action)OpenSettings);
-            };
-            list.Controls.Add(Setting(L.T("Папка: ", "Folder: ") + new DirectoryInfo(SaveFolder()).Name, w, folder));
 
             list.Controls.Add(Header(L.T("Устройства", "Devices"), w));
             foreach (var p in node.Config.Peers)
@@ -641,6 +649,22 @@ namespace FastASS
             try { Say(L.T("Сохранено: ", "Saved: ") + node.Inbox.Save(it, SaveFolder())); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Say(L.T("Не удалось сохранить: ", "Couldn't save: ") + e.Message, true); }
             BeginInvoke((Action)RefreshLists); // не удалять кнопку внутри её же обработчика
+        }
+
+        void OpenFolder()
+        {
+            try
+            {
+                var dir = SaveFolder();
+                Directory.CreateDirectory(dir);
+                // со слешем на конце, иначе Windows может запустить соседний файл FastASS.exe
+                using (Process.Start(new ProcessStartInfo(dir.TrimEnd('\\') + "\\") { UseShellExecute = true })) { }
+                Hide(); // окно поверх всех и закрыло бы папку
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is Win32Exception)
+            {
+                Say(L.T("Не удалось открыть папку: ", "Couldn't open the folder: ") + e.Message, true);
+            }
         }
 
         void Copy(Item it)

@@ -3,6 +3,7 @@ package app.fastass
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import java.io.EOFException
@@ -69,30 +70,47 @@ class Inbox(private val root: File) {
         while (items.size > MAX) items.removeAt(0).dir.deleteRecursively()
     }
 
-    /** Фото идут в Pictures/FastASS, остальное в Download/FastASS. Возвращает папку. */
+    /** Переносит элемент в папку сохранения и убирает из кэша. Возвращает папку. */
     fun save(ctx: Context, it: Item): String {
         val name = if (it.kind == "text") ctx.getString(R.string.text_file, SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.ROOT).format(Date(it.time))) else it.name
         val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream"
-        val photo = it.kind == "photo" && mime.startsWith("image/")
-        val folder = if (photo) "Pictures/FastASS" else "Download/FastASS"
-        val table: Uri = if (photo) MediaStore.Images.Media.EXTERNAL_CONTENT_URI else MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        val tree = SaveFolder.tree(ctx)
+        if (tree == null) saveDefault(ctx, it, name, mime) else saveTo(ctx, tree, it, name, mime)
+        remove(it)
+        return SaveFolder.name(ctx)
+    }
+
+    private fun write(ctx: Context, it: Item, uri: Uri) =
+        (ctx.contentResolver.openOutputStream(uri) ?: throw IOException(ctx.getString(R.string.no_storage))).use { out -> it.data.inputStream().use { i -> i.copyTo(out) } }
+
+    private fun saveDefault(ctx: Context, it: Item, name: String, mime: String) {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, SaveFolder.DEFAULT)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val cr = ctx.contentResolver
-        val uri = cr.insert(table, values) ?: throw IOException(ctx.getString(R.string.no_storage))
+        val uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IOException(ctx.getString(R.string.no_storage))
         try {
-            (cr.openOutputStream(uri) ?: throw IOException(ctx.getString(R.string.no_storage))).use { out -> it.data.inputStream().use { i -> i.copyTo(out) } }
+            write(ctx, it, uri)
             cr.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
         } catch (e: IOException) {
             cr.delete(uri, null, null)
             throw e
         }
-        remove(it)
-        return folder
+    }
+
+    private fun saveTo(ctx: Context, tree: Uri, it: Item, name: String, mime: String) {
+        val cr = ctx.contentResolver
+        val uri = try {
+            DocumentsContract.createDocument(cr, DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)), mime, name)
+        } catch (_: Exception) { null } // папку удалили или забрали доступ: у каждого хранилища своё исключение
+            ?: throw IOException(ctx.getString(R.string.folder_lost))
+        try { write(ctx, it, uri) } catch (e: IOException) {
+            try { DocumentsContract.deleteDocument(cr, uri) } catch (_: Exception) { }
+            throw e
+        }
     }
 
     /** Удаляет несохранённый элемент из кэша. */
